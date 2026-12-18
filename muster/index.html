@@ -1,1 +1,29 @@
-
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muster · 5B</title>
+<link rel="icon" href="../logo.png">
+<style>
+  body { margin: 0 auto; max-width: 680px; padding: 40px 20px; font: 17px/1.6 system-ui, sans-serif; }
+  h1 { color: #00806a; }
+  a { color: #00806a; }
+</style>
+</head>
+<body>
+  <p><a href="../">← Zurück zur Klassenseite</a></p>
+  <h1>Hallo Internet!</h1>
+  <p>Diese Seite liegt auf einem Webserver von GitHub Pages und wird per HTTPS ausgeliefert.</p>
+  <h2>So ist diese Adresse aufgebaut</h2>
+  <ul>
+    <li><b>https</b> – verschlüsselte Übertragung</li>
+    <li><b>deinname.github.io</b> – Subdomain beim Dienst GitHub Pages</li>
+    <li><b>/5b/muster/</b> – Pfad zu diesem Ordner, darin die Datei <code>index.html</code></li>
+  </ul>
+  <p id="zeit"></p>
+  <script>
+    document.getElementById("zeit").textContent = "Diese Zeile hat JavaScript geschrieben: " + new Date().toLocaleString("de-AT");
+  </script>
+</body>
+</html>

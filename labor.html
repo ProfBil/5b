@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Netzwerk-Labor</title>
+<meta name="claude:search" content="Drei interaktive Simulationen für den Informatikunterricht zu Netzwerken und Internet. Im URL-Detektiv werden Web-Adressen farbig zerlegt und gefälschte Links in einem Spiel entlarvt; die DNS-Reise zeigt Schritt für Schritt, wie eine Anfrage über Router, DNS-Server und Webserver läuft; im Heimnetz-Planer wird ein WLAN geplant und abgesichert. Lernsimulation, Phishing-Training, Netzwerksimulator für Schüler.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#eceef6);--mute:light-dark(#5d6170,#9ea3b5);--line:light-dark(#e3e5ec,#262938);--soft:light-dark(#f4f5f9,#161827);--acc:light-dark(#1d2bd8,#8f98ff);--accs:light-dark(#e8eafd,#1d2150);--band:light-dark(#1d2bd8,#1a1f6e);--ok:light-dark(#1d7a3a,#5fd38a);--oks:light-dark(#e5f4ea,#14301f);--bad:light-dark(#b3261e,#ff8a80);--bads:light-dark(#fbe9e7,#3a1715);--warn:light-dark(#9a5b00,#f3b24f);--warns:light-dark(#fff3dc,#33270f);--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+button:hover{border-color:var(--acc)}button.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0d0e18)}
+input,select{min-height:44px;font-size:16px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sub{color:var(--mute);margin:6px 0 0}
+.view[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:26px 0 0}
+header h1{font-size:clamp(32px,5vw,46px)}
+header p{margin:6px 0 18px;opacity:.9;max-width:60ch}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{color:#fff;text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:600;white-space:nowrap;opacity:.85}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+</style>
+<header>
+ <div class="wrap">
+  <p style="margin:0 0 8px"><a href="./" style="color:#fff">← Klassenseite 5B</a></p>
+  <h1>Netzwerk-Labor</h1>
+  <p>Probier aus, wie das Internet funktioniert: Links prüfen, einer Anfrage folgen, ein Heimnetz planen.</p>
+  <nav id="nav"><a href="#url">1 · URL-Detektiv</a><a href="#dns">2 · DNS-Reise</a><a href="#heimnetz">3 · Heimnetz-Planer</a></nav>
+ </div>
+</header>
+
+<!-- ============ URL-DETEKTIV ============ -->
+<style>
+.uin{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.uin input{flex:1 1 320px;font-family:var(--mono);font-size:17px;min-height:52px}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.presets button{min-height:36px;font-size:14px;font-weight:500;padding:0 12px;border-radius:99px}
+.parts{display:flex;flex-wrap:wrap;gap:4px 2px;margin:22px 0 6px;font-family:var(--mono);font-size:clamp(15px,2.2vw,22px)}
+.part{display:flex;flex-direction:column;align-items:flex-start}
+.part code{padding:6px 6px;border-radius:6px;overflow-wrap:anywhere}
+.part small{font-family:Inter,sans-serif;font-size:12px;color:var(--mute);padding:4px 6px 0}
+.c-proto code{background:light-dark(#ece7fb,#2a2050)}.c-sub code{background:light-dark(#eef0f4,#20232f)}
+.c-dom code{background:light-dark(#d9f2e1,#163a24);font-weight:700;outline:2px solid var(--ok)}
+.c-tld code{background:light-dark(#d9f2e1,#163a24);font-weight:700}
+.c-path code,.c-file code{background:light-dark(#fff0d6,#33270f)}.c-q code{background:light-dark(#fde3ee,#3a1828)}.c-hash code{background:light-dark(#e1f1fb,#122a3a)}
+.c-user code{background:var(--bads);text-decoration:line-through}
+.verdict{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:18px}
+@media(max-width:760px){.verdict{grid-template-columns:minmax(0,1fr)}}
+.owner{border-radius:16px;padding:20px;background:var(--soft)}
+.owner span{color:var(--mute);font-size:14px}
+.owner b{display:block;font-family:var(--mono);font-size:clamp(22px,3.4vw,32px);overflow-wrap:anywhere;margin-top:4px}
+.warns{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.warns li{padding:10px 14px;border-radius:12px;font-size:15px}
+.warns .w{background:var(--warns);color:var(--warn)}.warns .b{background:var(--bads);color:var(--bad)}.warns .g{background:var(--oks);color:var(--ok)}
+.game{margin:44px 0 60px;border:2px solid var(--acc);border-radius:20px;padding:24px}
+.ghead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.goal{margin:16px 0 8px;font-size:17px}
+.glink{font-family:var(--mono);font-size:clamp(16px,2.4vw,22px);padding:16px;border-radius:12px;background:var(--soft);overflow-wrap:anywhere}
+.gbtn{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.gbtn button{flex:1 1 160px;min-height:54px;font-size:18px}
+.gok{background:var(--oks)!important;color:var(--ok)!important;border-color:var(--ok)!important}
+.gbad{background:var(--bads)!important;color:var(--bad)!important;border-color:var(--bad)!important}
+.gfb{margin-top:14px;padding:14px 16px;border-radius:12px;display:none}
+.gfb.show{display:block}
+.prog{display:flex;gap:4px;margin-top:6px}
+.prog i{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.prog i.r{background:var(--ok)}.prog i.f{background:var(--bad)}
+</style>
+<main>
+<section class="view wrap" id="v-url" hidden>
+ <h2 style="font-size:34px;margin-top:28px">Wem gehört dieser Link wirklich?</h2>
+ <p class="sub">Tippe oder füge eine Adresse ein. Grün umrandet ist der Teil, der verrät, wem die Seite gehört.</p>
+ <div class="uin"><input id="uurl" spellcheck="false" autocomplete="off" aria-label="Adresse prüfen" value="https://schnellpost.at.zustellung-neu.info/termin"></div>
+ <div class="presets" id="upre"></div>
+ <div class="parts" id="uparts"></div>
+ <div class="verdict"><div class="owner" id="uowner"></div><ul class="warns" id="uwarn"></ul></div>
+
+ <div class="game" id="game">
+  <div class="ghead"><h2 style="font-size:28px">Spiel: Echt oder Falle?</h2><span id="gscore" style="font-weight:600"></span></div>
+  <div class="prog" id="gprog"></div>
+  <p class="goal" id="ggoal"></p>
+  <div class="glink" id="glink"></div>
+  <div class="gbtn"><button id="gecht">✓ Echt</button><button id="gfalle">✗ Falle</button></div>
+  <div class="gfb" id="gfb"></div>
+  <div class="gbtn" id="gnextw" hidden><button class="pri" id="gnext">Nächster Link →</button></div>
+ </div>
+</section>
+
+<!-- ============ DNS-REISE ============ -->
+<style>
+.scen{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px}
+.scen button{min-height:40px;font-size:14px;border-radius:99px}
+.scen button[aria-pressed=true]{background:var(--acc);color:light-dark(#fff,#0d0e18);border-color:var(--acc)}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;margin-top:16px}
+@media(max-width:900px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+#dsvg{width:100%;height:auto;background:var(--soft);border-radius:18px}
+#dsvg .node rect{fill:var(--bg);stroke:var(--mute);stroke-width:1.5}
+#dsvg .node.on rect{stroke:var(--acc);stroke-width:3}
+#dsvg .node text{fill:var(--ink);font:600 14px Inter,sans-serif;text-anchor:middle}
+#dsvg .node text.s{font-weight:400;font-size:12px;fill:var(--mute)}
+#dsvg line{stroke:var(--line);stroke-width:2}
+#dsvg line.on{stroke:var(--acc);stroke-width:3}
+#dsvg .pk{transition:transform .55s ease-in-out}
+#dsvg .pk rect{fill:var(--acc)}#dsvg .pk text{fill:light-dark(#fff,#0d0e18);font:600 12px var(--mono);text-anchor:middle}
+#dsvg .pk.ans rect{fill:var(--ok)}#dsvg .pk.err rect{fill:var(--bad)}#dsvg .pk.open rect{fill:var(--warn)}
+#dsvg .spy{opacity:0;transition:opacity .4s}#dsvg .spy.show{opacity:1}
+.side{display:flex;flex-direction:column;gap:14px}
+.step{border-radius:16px;padding:18px;background:var(--accs)}
+.step .n{font-size:13px;color:var(--mute);font-weight:600}
+.step h3{font-family:Inter,sans-serif;font-size:19px;margin:4px 0 6px}
+.msg{font-family:var(--mono);font-size:14px;background:var(--bg);border-radius:8px;padding:8px 10px;margin-top:8px;overflow-wrap:anywhere}
+.ctrl{display:flex;gap:8px}.ctrl button{flex:1}
+.browser{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.bbar{background:var(--soft);padding:8px 10px;font:14px var(--mono);display:flex;gap:8px;align-items:center;overflow-wrap:anywhere}
+.bpage{min-height:120px;padding:16px;display:grid;place-items:center;text-align:center}
+.quiz{border:1px solid var(--line);border-radius:16px;padding:16px}
+.quiz button{display:block;width:100%;text-align:left;margin-top:8px;font-weight:500}
+</style>
+<section class="view wrap" id="v-dns" hidden>
+ <h2 style="font-size:34px;margin-top:28px">Was passiert, wenn du eine Adresse eintippst?</h2>
+ <p class="sub">Wähle eine Situation und geh Schritt für Schritt mit. Das Paket zeigt, was gerade unterwegs ist.</p>
+ <div class="scen" id="scen"></div>
+ <div class="dgrid">
+  <svg id="dsvg" viewBox="0 0 900 460" role="img" aria-label="Weg einer Anfrage vom Laptop über Router und DNS-Server zum Webserver"></svg>
+  <div class="side">
+   <div class="step" id="dstep"></div>
+   <div class="ctrl"><button id="dprev">← Zurück</button><button class="pri" id="dnext">Weiter →</button><button id="dplay">▶ Abspielen</button></div>
+   <div class="browser"><div class="bbar" id="bbar"></div><div class="bpage" id="bpage"></div></div>
+   <div class="quiz" id="dquiz" hidden></div>
+  </div>
+ </div>
+ <div style="height:60px"></div>
+</section>
+
+<!-- ============ HEIMNETZ ============ -->
+<style>
+.hgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;margin-top:18px}
+@media(max-width:960px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+#hsvg{width:100%;height:auto;border-radius:18px;background:var(--soft)}
+#hsvg .room{stroke:var(--mute);stroke-width:2}
+#hsvg text{fill:var(--ink);font:600 14px Inter,sans-serif}
+#hsvg text.s{font:400 12px Inter,sans-serif;fill:var(--mute)}
+.meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.meter{border-radius:14px;padding:12px;background:var(--soft)}
+.meter b{display:block;font-family:Spectral,serif;font-size:30px;line-height:1}
+.meter span{font-size:13px;color:var(--mute)}
+.meter i{display:block;height:8px;border-radius:4px;background:var(--line);margin-top:8px;overflow:hidden}
+.meter i em{display:block;height:100%;border-radius:4px}
+.extras{display:flex;flex-direction:column;gap:6px;margin-top:16px}
+.extras label,.sec label.cb{display:flex;gap:10px;align-items:center;min-height:40px;cursor:pointer}
+.extras input,.sec input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+.devs{width:100%;border-collapse:collapse;font-size:15px}
+.devs th{font-size:13px;color:var(--mute);text-align:left;font-weight:600;padding:6px 4px}
+.devs td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:middle}
+.devs select,.devs input{min-height:40px;width:100%}
+.devs input{font-family:var(--mono);font-size:15px}
+.devs .st{font-size:13px}
+.st.g{color:var(--ok)}.st.w{color:var(--warn)}.st.b{color:var(--bad)}
+.sec{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.sec .row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:8px 12px;align-items:center;margin-top:8px}
+.probs{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.probs li{padding:8px 12px;border-radius:10px;font-size:14px}
+.probs .b{background:var(--bads);color:var(--bad)}.probs .w{background:var(--warns);color:var(--warn)}.probs .g{background:var(--oks);color:var(--ok)}
+@media(max-width:600px){.devs thead{display:none}.devs tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:10px 0;border-top:1px solid var(--line)}.devs td{border:0;padding:0}.devs td:first-child,.devs td.st{grid-column:1/-1}}
+</style>
+<section class="view wrap" id="v-heimnetz" hidden>
+ <h2 style="font-size:34px;margin-top:28px">Familie Huber braucht ein gutes Netz</h2>
+ <p class="sub">So hat Familie Huber ihr Netz eingerichtet – mit einigen Fehlern. Bring alle drei Anzeigen auf 100 %.</p>
+ <div class="meters" id="meters"></div>
+ <div class="hgrid">
+  <div>
+   <svg id="hsvg" viewBox="0 0 620 440" role="img" aria-label="Grundriss der Wohnung mit WLAN-Empfang je Zimmer und den Geräten"></svg>
+   <p class="sub" style="font-size:14px">Farbe der Zimmer = WLAN-Empfang (grün gut, gelb mittel, rot schwach). Durchgezogene Linie = Kabel, gestrichelt = WLAN.</p>
+   <div class="extras">
+    <b>Hilfsmittel</b>
+    <label><input type="checkbox" id="xmesh"> Mesh-Punkt im Wohnzimmer aufstellen</label>
+    <label><input type="checkbox" id="xpower"> Powerline-Adapter: Netzwerk über die Stromleitung ins Wohnzimmer</label>
+    <label><input type="checkbox" id="xdhcp"> IP-Adressen automatisch vergeben lassen (DHCP)</label>
+   </div>
+   <ul class="probs" id="probs"></ul>
+  </div>
+  <div>
+   <h3 style="font-family:Inter,sans-serif;font-size:18px">Geräte</h3>
+   <table class="devs"><thead><tr><th>Gerät</th><th>Verbindung</th><th>IP-Adresse</th></tr></thead><tbody id="devs"></tbody></table>
+   <div class="sec">
+    <h3 style="font-family:Inter,sans-serif;font-size:18px">Einstellungen im Router</h3>
+    <div class="row"><label for="rssid">WLAN-Name</label><input id="rssid" spellcheck="false"></div>
+    <div class="row"><label for="renc">Verschlüsselung</label><select id="renc"><option value="none">keine</option><option value="wep">WEP</option><option value="wpa2">WPA2</option><option value="wpa3">WPA3</option></select></div>
+    <div class="row"><label for="rkey">WLAN-Schlüssel</label><input id="rkey" spellcheck="false" autocomplete="off"></div>
+    <div class="row"><label for="radmin">Router-Verwaltung</label><select id="radmin"><option value="admin">Kennwort „admin“ (Werkseinstellung)</option><option value="own">eigenes, starkes Kennwort</option></select></div>
+    <label class="cb"><input type="checkbox" id="rwps"> WPS (Verbinden per Knopfdruck) eingeschaltet</label>
+    <label class="cb"><input type="checkbox" id="rupd"> Automatische Updates der Router-Software</label>
+    <label class="cb"><input type="checkbox" id="rguest"> Gäste-WLAN für Besuch</label>
+   </div>
+  </div>
+ </div>
+ <div style="height:60px"></div>
+</section>
+</main>
+
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------------- Routing ---------------- */
+function route() {
+  const v = ["url", "dns", "heimnetz"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "url";
+  document.querySelectorAll(".view").forEach((s) => (s.hidden = s.id !== "v-" + v));
+  document.querySelectorAll("#nav a").forEach((a) => { if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  if (v === "dns") dnsDraw();
+  if (v === "heimnetz") hDraw();
+}
+addEventListener("hashchange", route);
+
+/* ---------------- URL-Detektiv ---------------- */
+const SL2 = ["ac.at", "gv.at", "co.at", "or.at", "co.uk", "org.uk", "ac.uk", "com.au", "co.nz", "com.br"];
+const BRANDS = ["meinebank.at", "schnellpost.at", "spielwelt.at", "gym-musterstadt.ac.at"];
+const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+function analyze(raw) {
+  let s = raw.trim();
+  if (!s) return null;
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = "https://" + s;
+  let u; try { u = new URL(s); } catch { return { error: true }; }
+  const host = u.hostname;
+  const isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith("[");
+  let sub = "", dom = host, tld = "";
+  if (!isIp) {
+    const L = host.split(".");
+    const two = L.slice(-2).join(".");
+    const n = SL2.includes(two) && L.length >= 3 ? 2 : 1;
+    tld = "." + L.slice(-n).join(".");
+    dom = L[L.length - n - 1] || "";
+    sub = L.slice(0, L.length - n - 1).join(".");
+  }
+  const segs = u.pathname.split("/");
+  const file = segs.pop();
+  const path = segs.join("/") + "/";
+  return { u, proto: u.protocol.replace(":", ""), user: u.username ? decodeURIComponent(u.username) + (u.password ? ":" + u.password : "") : "", host, isIp, sub, dom, tld, port: u.port, path, file, q: u.search, hash: u.hash, owner: isIp ? host : dom + tld };
+}
+function warnings(a) {
+  const w = [];
+  if (a.proto === "http") w.push(["b", "Nur http: Alles wird unverschlüsselt übertragen – wie eine Postkarte."]);
+  if (a.user) w.push(["b", `Trick mit @: „${a.user}“ steht vor dem @ und wird ignoriert. In Wahrheit geht es zu ${a.host}.`]);
+  if (a.isIp) w.push(["b", "Statt eines Namens steht eine IP-Adresse. Bei bekannten Firmen ist das sehr ungewöhnlich."]);
+  const dl = /([a-z0-9-]+\.)+(at|de|com|net|org|info|eu|ch)\b/;
+  if (a.sub && dl.test(a.sub)) w.push(["b", `„${a.sub}“ steht nur vorne als Subdomain. Die Seite gehört zu ${a.owner}.`]);
+  if (dl.test(decodeURIComponent(a.path + a.file + a.q))) w.push(["w", `Im Pfad steht ein Domainname. Der zählt nicht – die Seite gehört zu ${a.owner}.`]);
+  if (a.host.includes("xn--")) w.push(["b", "Ungewöhnliche Zeichen im Namen (Punycode) – möglicherweise Doppelgänger-Buchstaben."]);
+  for (const b of BRANDS) if (a.owner !== b && lev(a.owner, b) > 0 && lev(a.owner, b) <= 2) w.push(["b", `Sieht aus wie „${b}“, ist es aber nicht – eine Tippfehler-Domain.`]);
+  if (!a.isIp && /(sicher|login|konto|verif|update|check|secure)/.test(a.dom)) w.push(["w", `Wörter wie „sicher“ oder „login“ im Namen „${a.dom}“ sagen nichts über Echtheit.`]);
+  if (!w.length) w.push(["g", a.proto === "https" ? "Keine typischen Fallen gefunden. Prüfe trotzdem: Ist " + a.owner + " wirklich die Seite, die du erwartest?" : "Keine weiteren Auffälligkeiten."]);
+  return w;
+}
+function urlDraw() {
+  const a = analyze($("#uurl").value);
+  if (!a) { $("#uparts").innerHTML = ""; $("#uowner").innerHTML = "<span>Gib oben eine Adresse ein.</span>"; $("#uwarn").innerHTML = ""; return; }
+  if (a.error) { $("#uparts").innerHTML = ""; $("#uowner").innerHTML = "<span>Das ist keine gültige Adresse.</span>"; $("#uwarn").innerHTML = ""; return; }
+  const P = [];
+  P.push(["proto", a.proto + "://", "Protokoll"]);
+  if (a.user) P.push(["user", a.user + "@", "wird ignoriert!"]);
+  if (a.isIp) P.push(["dom", a.host, "IP-Adresse"]);
+  else { if (a.sub) P.push(["sub", a.sub + ".", "Subdomain"]); P.push(["dom", a.dom, "Domain"]); P.push(["tld", a.tld, "Endung (TLD)"]); }
+  if (a.port) P.push(["sub", ":" + a.port, "Port"]);
+  if (a.path && a.path !== "/") P.push(["path", a.path, "Pfad"]); else P.push(["path", "/", "Pfad"]);
+  if (a.file) P.push(["file", a.file, "Datei"]);
+  if (a.q) P.push(["q", a.q, "Parameter"]);
+  if (a.hash) P.push(["hash", a.hash, "Anker"]);
+  $("#uparts").innerHTML = P.map(([c, t, l]) => `<div class="part c-${c}"><code>${esc(t)}</code><small>${esc(l)}</small></div>`).join("");
+  $("#uowner").innerHTML = `<span>Diese Seite gehört zu</span><b>${esc(a.owner)}</b><span>${a.isIp ? "Kein Name – nur eine Nummer." : "Domain + Endung, direkt vor dem ersten /"}</span>`;
+  $("#uwarn").innerHTML = warnings(a).map(([k, t]) => `<li class="${k}">${esc(t)}</li>`).join("");
+}
+const PRE = [["Opas SMS", "https://schnellpost.at.zustellung-neu.info/termin"], ["Schul-Stundenplan", "https://www.gym-musterstadt.ac.at/klassen/5a/stundenplan.html?woche=12#montag"], ["Bank-Login", "https://login.meinebank.at/"], ["Mit @-Trick", "https://meinebank.at@203.0.113.8/login"], ["Tippfehler", "http://www.schnelpost.at/paket"]];
+$("#upre").innerHTML = PRE.map(([l], i) => `<button data-p="${i}">${esc(l)}</button>`).join("");
+$("#upre").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { $("#uurl").value = PRE[+b.dataset.p][1]; urlDraw(); } });
+$("#uurl").addEventListener("input", urlDraw);
+
+// Spiel
+const GAME = [
+  ["deine Bank meinebank.at", "https://www.meinebank.at/login", 1],
+  ["deine Bank meinebank.at", "https://meinebank.at.konto-pruefen.net/login", 0],
+  ["den Paketdienst schnellpost.at", "https://sendung.schnellpost.at/verfolgen?nr=48213", 1],
+  ["den Paketdienst schnellpost.at", "https://schnellpost.at.zustellung-neu.info/termin", 0],
+  ["den Paketdienst schnellpost.at", "http://schnelpost.at/termin", 0],
+  ["den Spieleshop spielwelt.at", "https://shop.spielwelt.at/konsolen/angebote.html", 1],
+  ["den Spieleshop spielwelt.at", "https://spielwelt-gratis-gewinn.com/spielwelt.at/preis", 0],
+  ["die Schulwebseite gym-musterstadt.ac.at", "https://www.gym-musterstadt.ac.at/termine.html?monat=3#ferien", 1],
+  ["deine Bank meinebank.at", "https://login.meinebank.at.sicherheit-check.com/", 0],
+  ["deine Bank meinebank.at", "https://meinebank.at@203.0.113.8/login", 0],
+  ["den Spieleshop spielwelt.at", "https://www.spielweit.at/", 0],
+  ["deine Bank meinebank.at", "https://hilfe.meinebank.at/faq.html#karte", 1],
+];
+let G = { order: [], i: 0, res: [] };
+function gNew() { G = { order: GAME.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, 10), i: 0, res: [] }; gShow(); }
+function gShow() {
+  const done = G.i >= G.order.length;
+  $("#gprog").innerHTML = G.order.map((_, i) => `<i class="${G.res[i] === true ? "r" : G.res[i] === false ? "f" : ""}"></i>`).join("");
+  $("#gscore").textContent = `${G.res.filter(Boolean).length} von ${G.res.length} richtig`;
+  $("#gfb").className = "gfb"; $("#gnextw").hidden = true;
+  ["#gecht", "#gfalle"].forEach((s) => { $(s).className = ""; $(s).disabled = done; });
+  if (done) {
+    const r = G.res.filter(Boolean).length;
+    $("#ggoal").textContent = r >= 9 ? "Stark – du lässt dich nicht reinlegen!" : r >= 7 ? "Gut gemacht! Ein paar Fallen haben dich noch erwischt." : "Übung macht den Detektiv. Lies dir die Erklärungen genau durch und spiel noch einmal.";
+    $("#glink").textContent = `Ergebnis: ${r} von ${G.res.length}`;
+    $("#gnextw").hidden = false; $("#gnext").textContent = "Noch einmal spielen";
+    return;
+  }
+  const [goal, url] = GAME[G.order[G.i]];
+  $("#ggoal").innerHTML = `Du willst zu <b>${esc(goal)}</b>. Führt dieser Link dorthin?`;
+  $("#glink").textContent = url;
+  $("#gnext").textContent = "Nächster Link →";
+}
+function gAnswer(say) {
+  if (G.i >= G.order.length || G.res.length > G.i) return;
+  const [goal, url, real] = GAME[G.order[G.i]];
+  const ok = say === real; G.res.push(ok);
+  const a = analyze(url);
+  (say ? $("#gecht") : $("#gfalle")).className = ok ? "gok" : "gbad";
+  const w = warnings(a).filter((x) => x[0] !== "g").map((x) => x[1]);
+  $("#gfb").className = "gfb show"; $("#gfb").style.background = ok ? "var(--oks)" : "var(--bads)"; $("#gfb").style.color = ok ? "var(--ok)" : "var(--bad)";
+  $("#gfb").innerHTML = `<b>${ok ? "Richtig!" : "Leider falsch."}</b> Der Link ist ${real ? "<b>echt</b>" : "eine <b>Falle</b>"}: Er gehört zu <b>${esc(a.owner)}</b>.${w.length ? " " + esc(w[0]) : ""} <a href="#url" data-load="${esc(url)}">Im Detektiv zerlegen</a>`;
+  $("#gprog").children[G.i].className = ok ? "r" : "f";
+  $("#gscore").textContent = `${G.res.filter(Boolean).length} von ${G.res.length} richtig`;
+  $("#gnextw").hidden = false;
+}
+$("#gecht").addEventListener("click", () => gAnswer(1));
+$("#gfalle").addEventListener("click", () => gAnswer(0));
+$("#gnext").addEventListener("click", () => { if (G.i >= G.order.length) gNew(); else { G.i++; gShow(); } });
+$("#gfb").addEventListener("click", (e) => { const l = e.target.closest("[data-load]"); if (l) { e.preventDefault(); $("#uurl").value = l.dataset.load; urlDraw(); $("#uurl").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); } });
+
+/* ---------------- DNS-Reise ---------------- */
+const N = {
+  pc: [80, 260, "Dein Laptop", "Browser"], rt: [240, 260, "Router", "zu Hause / Schule"],
+  res: [430, 150, "DNS-Server", "beim Provider"], root: [640, 80, "Root-Server", "kennt alle Endungen"],
+  tld: [820, 170, ".at-Server", "kennt alle .at-Namen"], ns: [640, 260, "Nameserver", "von spielwelt.at"],
+  web: [560, 400, "Webserver", "www.spielwelt.at"], spy: [240, 410, "Jemand im Café", "liest im WLAN mit"],
+};
+const E = [["pc", "rt"], ["rt", "res"], ["res", "root"], ["res", "tld"], ["res", "ns"], ["rt", "web"]];
+const IP = "203.0.113.25";
+const S = (from, to, label, title, text, msg, kind) => ({ from, to, label, title, text, msg, kind });
+const dnsFirst = [
+  S(["rt", "res"], null, "?", "Router fragt den DNS-Server", "Dein Router leitet die Frage an den DNS-Server deines Internet-Anbieters weiter.", "Wer ist www.spielwelt.at?"),
+  S(["res", "root"], null, "?", "Erst zum Root-Server", "Der DNS-Server kennt die Antwort noch nicht. Er fragt ganz oben nach: beim Root-Server.", "Wer ist zuständig für .at?"),
+  S(["root", "res"], null, ".at", "Der Root-Server verweist weiter", "Der Root-Server kennt nicht jede Seite, aber er weiß, wer für alle .at-Adressen zuständig ist.", "Frag den .at-Server!", "ans"),
+  S(["res", "tld"], null, "?", "Weiter zum .at-Server", "Jetzt fragt der DNS-Server beim .at-Server nach.", "Wer ist zuständig für spielwelt.at?"),
+];
+const SCEN = {
+  normal: { name: "Seite zum ersten Mal aufrufen", url: "https://www.spielwelt.at", steps: [
+    S(["pc"], null, "", "Du tippst die Adresse ein", "Der Browser kennt nur den Namen www.spielwelt.at. Um den Webserver zu erreichen, braucht er aber dessen IP-Adresse.", "https://www.spielwelt.at"),
+    S(["pc", "rt"], null, "?", "Frage an den Router", "Der Laptop schickt eine DNS-Frage – zuerst über WLAN oder Kabel zum Router.", "Welche IP hat www.spielwelt.at?"),
+    ...dnsFirst,
+    S(["tld", "res"], null, "NS", ".at-Server antwortet", "Der .at-Server kennt den Nameserver, der für spielwelt.at zuständig ist.", "Frag ns1.spielwelt.at!", "ans"),
+    S(["res", "ns"], null, "?", "Frage an den Nameserver", "Der Nameserver von spielwelt.at kennt die genaue Adresse.", "Welche IP hat www.spielwelt.at?"),
+    S(["ns", "res"], null, "IP", "Die IP-Adresse ist gefunden!", "Der Nameserver antwortet mit der IP-Adresse des Webservers.", "www.spielwelt.at = " + IP, "ans"),
+    S(["res", "rt", "pc"], null, "IP", "Antwort zurück zum Laptop", "Der DNS-Server merkt sich die Antwort (Cache) und schickt sie zurück. Jetzt kennt der Browser die Nummer.", IP, "ans"),
+    S(["pc", "rt", "web"], null, "GET", "Anfrage an den Webserver", "Der Browser schickt die eigentliche HTTP-Anfrage – verschlüsselt mit HTTPS – an die IP-Adresse.", "GET /index.html (verschlüsselt)"),
+    S(["web", "rt", "pc"], "page", "200", "Der Webserver antwortet", "Statuscode 200 heißt: alles in Ordnung. Mit der Antwort kommt die Webseite.", "200 OK + index.html", "ans"),
+  ], q: ["Wofür braucht der Browser den DNS-Server?", ["Um die Webseite zu speichern", "Um den Namen in eine IP-Adresse zu übersetzen", "Um die Verbindung zu verschlüsseln"], 1] },
+  cache: { name: "Noch einmal aufrufen", url: "https://www.spielwelt.at", steps: [
+    S(["pc"], null, "", "Du rufst die Seite noch einmal auf", "Diesmal hat sich dein Laptop die IP-Adresse schon gemerkt (Cache).", "Cache: www.spielwelt.at = " + IP),
+    S(["pc", "rt", "web"], null, "GET", "Direkt zum Webserver", "Die ganze DNS-Reise fällt weg. Darum laden Seiten beim zweiten Mal schneller.", "GET /index.html (verschlüsselt)"),
+    S(["web", "rt", "pc"], "page", "200", "Seite ist da", "Der Webserver antwortet sofort mit der Seite.", "200 OK + index.html", "ans"),
+  ], q: ["Warum geht der zweite Aufruf schneller?", ["Der Webserver ist dann wach", "Die IP-Adresse ist schon gespeichert (Cache)", "Der Router ist schneller geworden"], 1] },
+  typo: { name: "Tippfehler im Namen", url: "https://www.spielwlet.at", steps: [
+    S(["pc"], null, "", "Du vertippst dich", "Statt spielwelt steht spielwlet in der Adresszeile.", "https://www.spielwlet.at"),
+    S(["pc", "rt", "res"], null, "?", "DNS-Frage wie immer", "Der Laptop fragt über den Router den DNS-Server.", "Welche IP hat www.spielwlet.at?"),
+    S(["res", "root", "res"], null, ".at", "Root-Server verweist weiter", "Für .at ist der .at-Server zuständig – so weit alles normal.", "Frag den .at-Server!", "ans"),
+    S(["res", "tld"], null, "?", "Frage an den .at-Server", "", "Wer ist zuständig für spielwlet.at?"),
+    S(["tld", "res"], null, "✗", "Diesen Namen gibt es nicht", "Der .at-Server kennt keine Domain spielwlet.at.", "NXDOMAIN – Name unbekannt", "err"),
+    S(["res", "rt", "pc"], "nx", "✗", "Fehlermeldung im Browser", "Der Browser bekommt keine IP-Adresse und kann den Webserver gar nicht erst fragen.", "Website nicht erreichbar", "err"),
+  ], q: ["Was ist bei „NXDOMAIN“ passiert?", ["Der Webserver ist abgestürzt", "Das DNS kennt den Namen nicht", "Die Seite ist umgezogen"], 1] },
+  e404: { name: "Seite gibt es nicht (404)", url: "https://www.spielwelt.at/gibtsnicht.html", steps: [
+    S(["pc"], null, "", "Adresse mit falscher Datei", "Den Namen spielwelt.at gibt es – die IP ist sogar schon im Cache. Aber die Datei gibtsnicht.html existiert nicht.", "https://www.spielwelt.at/gibtsnicht.html"),
+    S(["pc", "rt", "web"], null, "GET", "Anfrage an den Webserver", "Der Browser fragt nach der Datei.", "GET /gibtsnicht.html"),
+    S(["web", "rt", "pc"], "404", "404", "Statuscode 404", "Der Server ist erreichbar, findet die Datei aber nicht. Das Problem liegt also nicht beim DNS.", "404 Not Found", "err"),
+  ], q: ["Wo liegt der Fehler bei 404?", ["Beim DNS", "Die Datei fehlt auf dem Server", "Beim Router zu Hause"], 1] },
+  http: { name: "Im Café-WLAN mit http", url: "http://www.spielwelt.at/login", spy: true, steps: [
+    S(["pc"], null, "", "Lena loggt sich im Café ein", "Das Café-WLAN ist offen. Die Seite verwendet nur http – ohne s.", "http://www.spielwelt.at/login"),
+    S(["pc", "rt"], "spy", "POST", "Das Paket fliegt durch die Luft", "Über WLAN kann jeder in der Nähe mitschneiden. Bei http ist alles lesbar – wie eine Postkarte.", "benutzer=lena  passwort=Sommer2026", "open"),
+    S(["rt", "web"], null, "POST", "Weiter zum Webserver", "Auch unterwegs im Internet könnte jemand mitlesen.", "benutzer=lena  passwort=Sommer2026", "open"),
+    S(["web", "rt", "pc"], "page", "200", "Login hat geklappt – aber …", "… das Passwort ist jetzt nicht mehr geheim. Lena sollte es ändern.", "200 OK", "ans"),
+  ], q: ["Was hätte Lena geschützt?", ["Ein längerer Benutzername", "Eine Seite mit https", "Ein schnelleres WLAN"], 1] },
+  https: { name: "Im Café-WLAN mit https", url: "https://www.spielwelt.at/login", spy: true, steps: [
+    S(["pc"], null, "", "Jetzt mit https", "Gleiche Situation, aber die Seite verwendet https.", "https://www.spielwelt.at/login"),
+    S(["pc", "rt"], "spyx", "POST", "Das Paket ist versiegelt", "Wer mitschneidet, sieht nur Zeichensalat. Erkennbar ist höchstens, dass Lena zu spielwelt.at will.", "x9#Lq2!vR7&mZ0@kT4%…", ""),
+    S(["rt", "web"], null, "POST", "Nur der Webserver kann es öffnen", "Erst der Webserver entschlüsselt die Daten.", "x9#Lq2!vR7&mZ0@kT4%…"),
+    S(["web", "rt", "pc"], "page", "200", "Sicher eingeloggt", "Das Passwort bleibt geheim.", "200 OK (verschlüsselt)", "ans"),
+  ], q: ["Was sieht die Person im Café bei https?", ["Benutzername und Passwort", "Nur unlesbaren Zeichensalat", "Gar nichts, nicht einmal ein Paket"], 1] },
+};
+let D = { s: "normal", i: 0, timer: null, answered: null };
+function dnsInit() {
+  $("#scen").innerHTML = Object.entries(SCEN).map(([k, v]) => `<button data-s="${k}" aria-pressed="${k === D.s}">${esc(v.name)}</button>`).join("");
+  const svg = $("#dsvg");
+  svg.innerHTML = E.map(([a, b]) => `<line id="e-${a}-${b}" x1="${N[a][0]}" y1="${N[a][1]}" x2="${N[b][0]}" y2="${N[b][1]}"/>`).join("") +
+    `<line id="e-rt-spy" class="spy" x1="${N.rt[0]}" y1="${N.rt[1]}" x2="${N.spy[0]}" y2="${N.spy[1]}" stroke-dasharray="6 6"/>` +
+    Object.entries(N).map(([k, [x, y, t, s]]) => `<g class="node${k === "spy" ? " spy" : ""}" id="n-${k}"><rect x="${x - 72}" y="${y - 28}" width="144" height="56" rx="12"/><text x="${x}" y="${y - 3}">${esc(t)}</text><text class="s" x="${x}" y="${y + 15}">${esc(s)}</text></g>`).join("") +
+    `<g class="pk" id="pk"><rect x="-26" y="-14" width="52" height="28" rx="8"/><text y="5" id="pkt"></text></g>`;
+}
+function pkAt(k, label, kind) {
+  const p = $("#pk"); const [x, y] = N[k];
+  p.style.transform = `translate(${x}px, ${y - 46}px)`;
+  p.setAttribute("class", "pk " + (kind || ""));
+  $("#pkt").textContent = label;
+  p.style.opacity = label ? 1 : 0;
+}
+let moveId = 0;
+async function pkPath(path, label, kind) {
+  const my = ++moveId;
+  for (let i = 0; i < path.length; i++) {
+    if (my !== moveId) return;
+    pkAt(path[i], label, kind);
+    if (i < path.length - 1) await new Promise((r) => setTimeout(r, reduce ? 0 : 600));
+  }
+}
+function dnsDraw() {
+  if (!$("#dsvg").childElementCount) dnsInit();
+  const sc = SCEN[D.s], st = sc.steps[D.i];
+  document.querySelectorAll("#scen button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.s === D.s));
+  document.querySelectorAll("#dsvg .node").forEach((n) => n.classList.remove("on"));
+  document.querySelectorAll("#dsvg line").forEach((l) => l.classList.remove("on"));
+  st.from.forEach((k) => $("#n-" + k).classList.add("on"));
+  for (let i = 0; i < st.from.length - 1; i++) { const a = st.from[i], b = st.from[i + 1]; ($("#e-" + a + "-" + b) || $("#e-" + b + "-" + a))?.classList.add("on"); }
+  $("#n-spy").classList.toggle("show", !!sc.spy); $("#e-rt-spy").classList.toggle("show", !!sc.spy);
+  if (st.to === "spy" || st.to === "spyx") { $("#n-spy").classList.add("on"); $("#e-rt-spy").classList.add("on"); }
+  if (st.from.length > 1) { pkAt(st.from[0], st.label, st.kind); setTimeout(() => pkPath(st.from, st.label, st.kind), 30); } else pkAt(st.from[0], st.label, st.kind);
+  $("#dstep").innerHTML = `<div class="n">Schritt ${D.i + 1} von ${sc.steps.length}</div><h3>${esc(st.title)}</h3><div>${esc(st.text)}</div>${st.msg ? `<div class="msg">📦 ${esc(st.msg)}</div>` : ""}${st.to === "spy" ? `<div class="msg" style="background:var(--bads);color:var(--bad)">👀 Jemand im Café liest: ${esc(st.msg)}</div>` : st.to === "spyx" ? `<div class="msg">👀 Jemand im Café sieht nur: ${esc(st.msg)}</div>` : ""}`;
+  $("#dprev").disabled = D.i === 0; $("#dnext").disabled = D.i === sc.steps.length - 1;
+  // Browser
+  const last = D.i === sc.steps.length - 1;
+  const lock = sc.url.startsWith("https") ? "🔒" : "⚠️ nicht sicher";
+  $("#bbar").innerHTML = `<span>${lock}</span><span>${esc(sc.url)}</span>`;
+  const shown = sc.steps.slice(0, D.i + 1).map((x) => x.to).filter(Boolean).pop();
+  $("#bpage").innerHTML = shown === "page" && last ? `<div><b style="font-family:Spectral,serif;font-size:26px">Spielwelt</b><br><span class="sub">Willkommen im Shop!</span></div>` : shown === "nx" ? `<div><b>Diese Website ist nicht erreichbar</b><br><span class="sub" style="font-family:var(--mono);font-size:13px">DNS_PROBE_FINISHED_NXDOMAIN</span></div>` : shown === "404" ? `<div><b style="font-size:40px;font-family:Spectral,serif">404</b><br><span class="sub">Seite nicht gefunden</span></div>` : `<span class="sub">⏳ lädt …</span>`;
+  drawQuiz();
+}
+function drawQuiz() {
+  const sc = SCEN[D.s], last = D.i === sc.steps.length - 1;
+  const qz = $("#dquiz"); qz.hidden = !last;
+  if (last) { const [q, opts, ok] = sc.q; qz.innerHTML = `<b>Kurz gecheckt:</b> ${esc(q)}` + opts.map((o, i) => `<button data-q="${i}" class="${D.answered === null ? "" : i === ok ? "gok" : i === D.answered ? "gbad" : ""}">${esc(o)}</button>`).join("") + (D.answered === null ? "" : `<p style="margin:10px 0 0">${D.answered === ok ? "✓ Richtig!" : "Nicht ganz – die grüne Antwort stimmt."}</p>`); }
+}
+function dnsGo(d) { const n = SCEN[D.s].steps.length; D.i = Math.max(0, Math.min(n - 1, D.i + d)); D.answered = null; dnsDraw(); }
+function stopPlay() { clearInterval(D.timer); D.timer = null; $("#dplay").textContent = "▶ Abspielen"; }
+$("#dnext").addEventListener("click", () => { stopPlay(); dnsGo(1); });
+$("#dprev").addEventListener("click", () => { stopPlay(); dnsGo(-1); });
+$("#dplay").addEventListener("click", () => {
+  if (D.timer) return stopPlay();
+  if (D.i === SCEN[D.s].steps.length - 1) { D.i = 0; D.answered = null; dnsDraw(); }
+  $("#dplay").textContent = "⏸ Pause";
+  D.timer = setInterval(() => { if (D.i >= SCEN[D.s].steps.length - 1) stopPlay(); else dnsGo(1); }, 2600);
+});
+$("#scen").addEventListener("click", (e) => { const b = e.target.closest("button[data-s]"); if (b) { stopPlay(); D.s = b.dataset.s; D.i = 0; D.answered = null; dnsDraw(); } });
+$("#dquiz").addEventListener("click", (e) => { const b = e.target.closest("button[data-q]"); if (b && D.answered === null) { D.answered = +b.dataset.q; drawQuiz(); } });
+
+/* ---------------- Heimnetz-Planer ---------------- */
+const ROOMS = { vz: ["Vorzimmer", 220, 150, 140, 140], az: ["Arbeitszimmer", 20, 20, 200, 160], kz: ["Kinderzimmer", 20, 180, 200, 240], ku: ["Küche", 360, 20, 240, 130], wz: ["Wohnzimmer", 360, 150, 240, 270] };
+const BASE = { vz: 100, az: 80, kz: 62, ku: 55, wz: 28 };
+const DEV = [
+  { id: "pc", n: "Stand-PC", r: "az", need: "stabil", why: "Videokonferenzen", mob: false },
+  { id: "dr", n: "Drucker", r: "az", need: "egal", why: "druckt ab und zu", mob: false },
+  { id: "tv", n: "Smart-TV", r: "wz", need: "schnell", why: "Filme in 4K", mob: false },
+  { id: "ko", n: "Spielkonsole", r: "wz", need: "stabil", why: "Online-Spiele", mob: false },
+  { id: "lt", n: "Laptop", r: "kz", need: "mittel", why: "Hausübungen", mob: true },
+  { id: "tb", n: "Tablet", r: "kz", need: "mittel", why: "Videos", mob: true },
+  { id: "h1", n: "Handy Mama", r: "ku", need: "mittel", why: "überall", mob: true, wl: true },
+  { id: "h2", n: "Handy Papa", r: "wz", need: "mittel", why: "überall", mob: true, wl: true },
+  { id: "h3", n: "Handy Lea", r: "kz", need: "mittel", why: "überall", mob: true, wl: true },
+  { id: "h4", n: "Handy Tim", r: "wz", need: "mittel", why: "überall", mob: true, wl: true },
+];
+const POS = { pc: [90, 100], dr: [170, 145], tv: [560, 210], ko: [430, 350], lt: [70, 260], tb: [150, 360], h1: [450, 80], h2: [520, 300], h3: [100, 320], h4: [560, 370] };
+const ROUTER = [290, 220];
+const START = () => ({
+  con: { pc: "wlan", dr: "wlan", tv: "wlan", ko: "wlan", lt: "wlan", tb: "wlan", h1: "wlan", h2: "wlan", h3: "wlan", h4: "wlan" },
+  ip: { pc: "192.168.0.10", dr: "192.168.0.10", tv: "192.168.0.300", ko: "192.168.1.20", lt: "192.168.0.1", tb: "192.168.0.21", h1: "192.168.0.30", h2: "192.168.0.31", h3: "192.168.0.32", h4: "192.168.0.33" },
+  mesh: false, power: false, dhcp: false,
+  ssid: "Huber-Familie-Hauptstrasse-12", enc: "wep", key: "12345678", admin: "admin", wps: true, upd: false, guest: false,
+});
+let H = START();
+const signal = (r) => Math.min(100, H.mesh ? ({ wz: 88, ku: 78 }[r] ?? BASE[r]) : BASE[r]);
+const cableOk = (r) => r === "az" || r === "vz" || (r === "wz" && H.power);
+function devStatus(d) {
+  if (H.con[d.id] === "kabel") {
+    if (!cableOk(d.r)) return ["b", 0, "Kein Kabel bis ins " + ROOMS[d.r][0] + " – Powerline oder Mesh nötig"];
+    return ["g", 100, "per Kabel: schnell und stabil"];
+  }
+  const s = signal(d.r);
+  if (d.need === "stabil" && s < 85) return [s < 50 ? "b" : "w", s < 50 ? 25 : 60, s < 50 ? "WLAN zu schwach – " + d.why + " ruckeln" : d.why + " können ruckeln – Kabel wäre stabiler"];
+  if (d.need === "schnell" && s < 60) return ["b", 30, "WLAN zu schwach für " + d.why];
+  if (s < 45) return ["w", 55, "schwacher Empfang"];
+  return ["g", 100, "guter WLAN-Empfang"];
+}
+function ipCheck() {
+  const res = {}; const seen = {};
+  for (const d of DEV) {
+    const v = (H.dhcp ? "" : H.ip[d.id] || "").trim();
+    if (H.dhcp) { res[d.id] = ["g", "automatisch"]; continue; }
+    const m = v.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (!m) { res[d.id] = ["b", "keine gültige IP-Adresse"]; continue; }
+    const p = m.slice(1).map(Number);
+    if (p.some((x) => x > 255)) res[d.id] = ["b", "Zahl über 255"];
+    else if (p[0] !== 192 || p[1] !== 168 || p[2] !== 0) res[d.id] = ["b", "falsches Netz – muss mit 192.168.0. beginnen"];
+    else if (p[3] === 1) res[d.id] = ["b", ".1 hat schon der Router"];
+    else if (p[3] === 0 || p[3] === 255) res[d.id] = ["b", ".0 und .255 sind reserviert"];
+    else res[d.id] = ["g", "ok"];
+    (seen[v] = seen[v] || []).push(d.id);
+  }
+  for (const ids of Object.values(seen)) if (ids.length > 1) ids.forEach((id) => (res[id] = ["b", "doppelt vergeben!"]));
+  return res;
+}
+function secCheck() {
+  const k = H.key || "";
+  const strong = k.length >= 12 && /[a-z]/i.test(k) && /\d/.test(k) && !/^(12345|password|passwort|qwert)/i.test(k);
+  return [
+    [H.enc === "wpa2" || H.enc === "wpa3", H.enc === "none" ? "Keine Verschlüsselung – jeder kann mitlesen" : H.enc === "wep" ? "WEP ist veraltet und in Minuten geknackt" : "Verschlüsselung " + H.enc.toUpperCase()],
+    [strong, strong ? "WLAN-Schlüssel ist lang und stark" : "WLAN-Schlüssel zu kurz oder zu leicht (mind. 12 Zeichen, Buchstaben und Ziffern)"],
+    [H.admin === "own", H.admin === "own" ? "Router-Verwaltung mit eigenem Kennwort" : "Router-Kennwort ist noch „admin“ – das kennt jeder"],
+    [!H.wps, H.wps ? "WPS ist an – lässt sich ausnutzen" : "WPS aus"],
+    [H.upd, H.upd ? "Router bekommt Updates" : "Keine Updates – Sicherheitslücken bleiben offen"],
+    [H.guest, H.guest ? "Gäste-WLAN trennt Besuch vom Heimnetz" : "Besuch bekommt das Hauptpasswort – besser ein Gäste-WLAN"],
+    [!/(\d|str|gasse|weg|platz|huber|familie)/i.test(H.ssid), /(\d|str|gasse|weg|platz|huber|familie)/i.test(H.ssid) ? "WLAN-Name verrät Name oder Adresse" : "WLAN-Name verrät nichts Persönliches"],
+  ];
+}
+function hInit() {
+  $("#devs").innerHTML = DEV.map((d) => `<tr><td><b>${esc(d.n)}</b><br><span class="sub" style="font-size:12px">${esc(ROOMS[d.r][0])} · ${esc(d.why)}</span></td><td><select id="c-${d.id}" aria-label="Verbindung ${esc(d.n)}" ${d.wl ? "disabled" : ""}><option value="wlan">WLAN</option>${d.wl ? "" : `<option value="kabel">Kabel</option>`}</select></td><td><input id="ip-${d.id}" aria-label="IP-Adresse ${esc(d.n)}" spellcheck="false" inputmode="decimal"></td></tr><tr><td colspan="3" class="st" id="st-${d.id}"></td></tr>`).join("");
+  const svg = $("#hsvg");
+  svg.innerHTML = Object.entries(ROOMS).map(([k, [n, x, y, w, h]]) => `<rect class="room" id="r-${k}" x="${x}" y="${y}" width="${w}" height="${h}"/><text x="${x + 10}" y="${y + 22}">${esc(n)}</text><text class="s" id="rs-${k}" x="${x + 10}" y="${y + 40}"></text>`).join("") +
+    `<g id="links"></g>` +
+    DEV.map((d) => `<g><circle id="d-${d.id}" cx="${POS[d.id][0]}" cy="${POS[d.id][1]}" r="9"/><text class="s" x="${POS[d.id][0]}" y="${POS[d.id][1] + 24}" text-anchor="middle">${esc(d.n)}</text></g>`).join("") +
+    `<g id="meshg"><circle cx="420" cy="200" r="11" fill="var(--acc)"/><text class="s" x="420" y="226" text-anchor="middle">Mesh</text></g>` +
+    `<rect x="${ROUTER[0] - 34}" y="${ROUTER[1] - 18}" width="68" height="36" rx="8" fill="var(--acc)"/><text x="${ROUTER[0]}" y="${ROUTER[1] + 5}" text-anchor="middle" style="fill:light-dark(#fff,#0d0e18)">Router</text>`;
+  hFill();
+}
+function hFill() {
+  DEV.forEach((d) => { $("#c-" + d.id).value = H.con[d.id]; $("#ip-" + d.id).value = H.dhcp ? "automatisch" : H.ip[d.id]; $("#ip-" + d.id).disabled = H.dhcp; });
+  $("#xmesh").checked = H.mesh; $("#xpower").checked = H.power; $("#xdhcp").checked = H.dhcp;
+  $("#rssid").value = H.ssid; $("#renc").value = H.enc; $("#rkey").value = H.key; $("#radmin").value = H.admin; $("#rwps").checked = H.wps; $("#rupd").checked = H.upd; $("#rguest").checked = H.guest;
+}
+function hDraw() {
+  if (!$("#hsvg").childElementCount) hInit();
+  const col = (s) => (s >= 75 ? "light-dark(#d9f2e1,#163a24)" : s >= 50 ? "light-dark(#fff0d6,#33270f)" : "light-dark(#fbe0dd,#3a1715)");
+  for (const k of Object.keys(ROOMS)) { const s = signal(k); $("#r-" + k).style.fill = col(s); $("#rs-" + k).textContent = "WLAN " + (s >= 75 ? "gut" : s >= 50 ? "mittel" : "schwach"); }
+  $("#meshg").style.display = H.mesh ? "" : "none";
+  const ips = ipCheck();
+  let qsum = 0; const probs = [];
+  $("#links").innerHTML = DEV.map((d) => {
+    const [x, y] = POS[d.id]; const cab = H.con[d.id] === "kabel";
+    const from = !cab && H.mesh && (d.r === "wz" || d.r === "ku") ? [420, 200] : ROUTER;
+    return `<line x1="${from[0]}" y1="${from[1]}" x2="${x}" y2="${y}" stroke="var(--mute)" stroke-width="${cab ? 3 : 1.5}" ${cab ? "" : 'stroke-dasharray="5 5"'}/>`;
+  }).join("") + (H.mesh ? `<line x1="${ROUTER[0]}" y1="${ROUTER[1]}" x2="420" y2="200" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="2 4"/>` : "");
+  for (const d of DEV) {
+    const [k, q, t] = devStatus(d); qsum += q;
+    const [ik, it] = ips[d.id];
+    const c = k === "b" || ik === "b" ? "b" : k === "w" ? "w" : "g";
+    $("#d-" + d.id).style.fill = c === "g" ? "var(--ok)" : c === "w" ? "var(--warn)" : "var(--bad)";
+    $("#st-" + d.id).className = "st " + c;
+    $("#st-" + d.id).textContent = `${t} · IP: ${it}`;
+    if (k !== "g") probs.push([k, d.n + ": " + t]);
+    if (ik === "b") probs.push(["b", d.n + ": IP-Adresse – " + it]);
+  }
+  const sec = secCheck();
+  sec.filter((s) => !s[0]).forEach((s) => probs.push(["w", "Sicherheit: " + s[1]]));
+  const Q = Math.round(qsum / DEV.length), A = Math.round((100 * Object.values(ips).filter((x) => x[0] === "g").length) / DEV.length), Sx = Math.round((100 * sec.filter((s) => s[0]).length) / sec.length);
+  const m = (v, l) => `<div class="meter"><b>${v} %</b><span>${l}</span><i><em style="width:${v}%;background:${v === 100 ? "var(--ok)" : v >= 60 ? "var(--warn)" : "var(--bad)"}"></em></i></div>`;
+  $("#meters").innerHTML = m(Q, "Verbindungen") + m(A, "IP-Adressen") + m(Sx, "Sicherheit");
+  $("#probs").innerHTML = probs.length ? probs.slice(0, 12).map(([k, t]) => `<li class="${k}">${esc(t)}</li>`).join("") + (probs.length > 12 ? `<li class="w">… und ${probs.length - 12} weitere</li>` : "") : `<li class="g"><b>Geschafft!</b> Familie Huber hat jetzt ein schnelles, stabiles und sicheres Netz.</li>`;
+}
+$("#v-heimnetz").addEventListener("input", (e) => {
+  const t = e.target, id = t.id;
+  if (id.startsWith("c-")) H.con[id.slice(2)] = t.value;
+  else if (id.startsWith("ip-")) H.ip[id.slice(3)] = t.value;
+  else if (id === "xmesh") H.mesh = t.checked; else if (id === "xpower") H.power = t.checked;
+  else if (id === "xdhcp") { H.dhcp = t.checked; hFill(); }
+  else if (id === "rssid") H.ssid = t.value; else if (id === "renc") H.enc = t.value; else if (id === "rkey") H.key = t.value;
+  else if (id === "radmin") H.admin = t.value; else if (id === "rwps") H.wps = t.checked; else if (id === "rupd") H.upd = t.checked; else if (id === "rguest") H.guest = t.checked;
+  else return;
+  hDraw();
+});
+
+/* ---------------- Start ---------------- */
+function start(d) {
+  if (d && d.H) H = { ...START(), ...d.H };
+  if (d && d.D && SCEN[d.D.s]) { D.s = d.D.s; D.i = Math.min(d.D.i | 0, SCEN[D.s].steps.length - 1); }
+  if (d && typeof d.url === "string") $("#uurl").value = d.url;
+  urlDraw(); gNew(); route();
+  window.claude?.hot?.snapshot?.(() => ({ H, D: { s: D.s, i: D.i }, url: $("#uurl").value }));
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
